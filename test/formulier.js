@@ -17,7 +17,7 @@ function el(tag, eigenschappen, kinderen) {
     else if (k in e && typeof w !== 'string') e[k] = w;
     else e.setAttribute(k, w === true ? '' : w);
   });
-  (kinderen || []).forEach((kind) => e.appendChild(typeof kind === 'string' ? document.createTextNode(kind) : kind));
+  (kinderen || []).filter((kind) => kind !== null && kind !== undefined).forEach((kind) => e.appendChild(typeof kind === 'string' ? document.createTextNode(kind) : kind));
   return e;
 }
 
