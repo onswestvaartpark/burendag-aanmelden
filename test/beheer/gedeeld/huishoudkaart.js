@@ -66,8 +66,8 @@ function huishoudDieet_(fouten, w, omgeving) {
   return uit;
 }
 
-// g = { voornaam, geboortemaand, geboortejaar, dieet, dieetToelichting, ehbo }. Geeft { fouten: [Nederlandse meldingen], schoon }.
-// schoon.dieet is altijd een lijst codes, geboortemaand en geboortejaar zijn een getal of null, ehbo is true of false.
+// g = { voornaam, geboortemaand, geboortejaar, dieet, dieetToelichting, allergenen, allergieAnders, ehbo }. Geeft { fouten: [Nederlandse meldingen], schoon }.
+// schoon.dieet en schoon.allergenen zijn altijd een lijst codes, geboortemaand en geboortejaar zijn een getal of null, ehbo is true of false.
 function huishoudControleerBewoner(g, omgeving) {
   var i = huishoudIsObject_(g) ? g : {};
   var fouten = [];
@@ -87,6 +87,13 @@ function huishoudControleerBewoner(g, omgeving) {
   schoon.geboortejaar = jaar;
   schoon.dieet = huishoudDieet_(fouten, i.dieet, omgeving);
   schoon.dieetToelichting = huishoudTekst_(fouten, i.dieetToelichting, HUISHOUD_MAX_TOELICHTING, 'de toelichting bij het dieet', false);
+  // Allergieën (fase 4c): de 14 vaste allergenen en een vrije tekst "anders" (gedeeld/allergenen.js)
+  var alg = allergenenSchoon(i.allergenen, i.allergieAnders);
+  if (i.allergenen !== undefined && i.allergenen !== null && typeof i.allergenen !== 'string' && !Array.isArray(i.allergenen)) fouten.push('Kies allergieën uit de lijst, of laat het leeg.');
+  else if (alg.onbekend.length > 0) fouten.push('Kies allergieën uit de lijst, of laat het leeg.');
+  if (alg.teLang) fouten.push('De allergie bij anders mag maximaal ' + ALLERGEEN_ANDERS_MAX + ' tekens bevatten.');
+  schoon.allergenen = alg.codes;
+  schoon.allergieAnders = alg.anders;
   if (i.ehbo !== undefined && i.ehbo !== null && typeof i.ehbo !== 'boolean') fouten.push('EHBO moet ja of nee zijn.');
   schoon.ehbo = i.ehbo === true;
   return { fouten: fouten, schoon: schoon };
@@ -224,7 +231,7 @@ function huishoudSnapGetal_(w) {
   return isFinite(n) ? n : NaN;
 }
 
-// Een bewoner in vaste vorm { voornaam, geboortemaand, geboortejaar, dieet (lijst, gesorteerd), dieetToelichting, ehbo }, of null als de invoer
+// Een bewoner in vaste vorm { voornaam, geboortemaand, geboortejaar, dieet (lijst, gesorteerd), dieetToelichting, allergenen (in de volgorde van de lijst van 14), allergieAnders, ehbo }, of null als de invoer
 // geen bewoner is. Mild: wat in het register staat hoeft de regels van nu niet te halen (een dieetcode kan intussen uit de lijst zijn).
 function huishoudSnapBewoner(x) {
   if (!huishoudIsObject_(x)) return null;
@@ -241,7 +248,8 @@ function huishoudSnapBewoner(x) {
     if (c !== '' && codes.indexOf(c) === -1) codes.push(c);
   }
   codes.sort();
-  return { voornaam: voornaam, geboortemaand: maand, geboortejaar: jaar, dieet: codes, dieetToelichting: toelichting, ehbo: x.ehbo === true };
+  var alg = allergenenSchoon(x.allergenen, x.allergieAnders);
+  return { voornaam: voornaam, geboortemaand: maand, geboortejaar: jaar, dieet: codes, dieetToelichting: toelichting, allergenen: alg.codes, allergieAnders: alg.anders, ehbo: x.ehbo === true };
 }
 
 // Een spul in vaste vorm { wat, aantal (getal of null), opmerking }, of null.

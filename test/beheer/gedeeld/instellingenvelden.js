@@ -2,7 +2,8 @@
 // Alleen function/var op het hoogste niveau. Namen beginnen met instv / INSTV_.
 // Een sectie is een stuk van de instellingen dat de commissie in een keer opslaat. De inhoud van een sectie ("inhoud") is een gewoon JSON-object:
 //   editie:     { naam, kop, datum, locatie, contactEmail, type, open, sluit, opgaveCateraar, uiterste }
-//   bedragen:   { groepen: [{ naam, van, tm, prijs, eetMee, cateraar, geboortemaandVragen }], nietMeeEtenGratis, zoektekst, herinnerNaDagen, maxHerinneringen, beginsaldo }
+//   bedragen:   { groepen: [{ naam, van, tm, prijs, eetMee, cateraar, geboortemaandVragen }], zonderEtenKeuze ('niet' | 'gratis' | 'bedrag'), zonderEtenBedrag (euro's, bij 'bedrag'),
+//                 zonderEtenVastgesteld (false zolang de sleutel bedragen.zonder_eten nog niet in de Sheet staat), zoektekst, herinnerNaDagen, maxHerinneringen, beginsaldo }
 //   betaallinks:{ links: [{ bedrag, url, geldigTot }] }
 //   straten:    { straten: [{ naam, afkorting, kleur }] }
 //   dieet:      { keuzes: [{ code, naam, opLijstCateraar }] }
@@ -35,7 +36,7 @@ var INSTV_TABBLADEN = {
 var INSTV_SLEUTELS = {
   editie: ['evenement.naam', 'evenement.kop', 'evenement.datum', 'evenement.locatie', 'evenement.contact_email', 'evenement.type',
     'datums.open', 'datums.sluit', 'datums.opgave_cateraar', 'datums.uiterste'],
-  bedragen: ['evenement.niet_mee_eten_gratis', 'betalen.zoektekst', 'betalen.herinner_na_dagen', 'betalen.max_herinneringen', 'kas.beginsaldo'],
+  bedragen: ['bedragen.zonder_eten', 'bedragen.zonder_eten_vastgesteld', 'betalen.zoektekst', 'betalen.herinner_na_dagen', 'betalen.max_herinneringen', 'kas.beginsaldo'],
   slot: ['editie.op_slot'],
   technisch: ['evenement.test_modus', 'mappen.bonnen', 'mappen.verslagen']
 };
@@ -147,6 +148,18 @@ function instvDubbel_(namen) {
 
 // ---- lezen en toepassen ----
 
+// De bijdrage zonder eten in de Sheet (hele centen of null) als keuze voor de pagina: 'niet' aanbieden, 'gratis' (0) of een 'bedrag'.
+function instvZonderEtenKeuze_(inst) {
+  var c = inst.bedragen ? inst.bedragen.zonderEtenCenten : null;
+  if (c === null || c === undefined) return 'niet';
+  return c === 0 ? 'gratis' : 'bedrag';
+}
+
+function instvZonderEtenBedrag_(inst) {
+  var c = inst.bedragen ? inst.bedragen.zonderEtenCenten : null;
+  return typeof c === 'number' && c > 0 ? c / 100 : '';
+}
+
 // De inhoud van een sectie uit een (geparste) instellingen. Geeft een nieuw object.
 function instvLees(sectie, inst) {
   var e = inst.evenement, d = inst.datums;
@@ -159,7 +172,8 @@ function instvLees(sectie, inst) {
       groepen: inst.leeftijdsgroepen.map(function (g) {
         return { naam: g.naam, van: g.van, tm: g.tm, prijs: g.prijs, eetMee: g.eetMee, cateraar: g.cateraar, geboortemaandVragen: g.geboortemaandVragen };
       }),
-      nietMeeEtenGratis: e.nietMeeEtenGratis, zoektekst: inst.betalen.zoektekst, herinnerNaDagen: inst.betalen.herinnerNaDagen,
+      zonderEtenKeuze: instvZonderEtenKeuze_(inst), zonderEtenBedrag: instvZonderEtenBedrag_(inst), zonderEtenVastgesteld: !(inst.bedragen && inst.bedragen.zonderEtenAfgeleid === true),
+      zoektekst: inst.betalen.zoektekst, herinnerNaDagen: inst.betalen.herinnerNaDagen,
       maxHerinneringen: inst.betalen.maxHerinneringen,
       beginsaldo: typeof inst.kas.beginsaldoCenten === 'number' ? inst.kas.beginsaldoCenten / 100 : inst.kas.beginsaldoCenten
     };
@@ -201,7 +215,10 @@ function instvPas(sectie, inhoud, inst) {
       return { naam: instvTekst_(g.naam), van: instvGetalOfRuw_(g.van), tm: instvLeeg_(g.tm) ? null : instvGetalOfRuw_(g.tm), prijs: prijs === null ? g.prijs : prijs,
         eetMee: g.eetMee === true, cateraar: instvTekst_(g.cateraar), geboortemaandVragen: g.geboortemaandVragen === true };
     });
-    uit.evenement.nietMeeEtenGratis = i.nietMeeEtenGratis === true;
+    var zonder = null;
+    if (i.zonderEtenKeuze === 'gratis') zonder = 0;
+    else if (i.zonderEtenKeuze === 'bedrag') { var euro = instvEuro(i.zonderEtenBedrag); zonder = euro === null ? i.zonderEtenBedrag : Math.round(euro * 100); }
+    uit.bedragen = { zonderEtenCenten: zonder, zonderEtenAfgeleid: false }; // de sleutel wordt nu weggeschreven: vanaf nu is het vastgesteld
     uit.betalen.zoektekst = instvTekst_(i.zoektekst);
     uit.betalen.herinnerNaDagen = instvGetalOfRuw_(i.herinnerNaDagen);
     uit.betalen.maxHerinneringen = instvGetalOfRuw_(i.maxHerinneringen);
@@ -234,7 +251,8 @@ function instvPas(sectie, inhoud, inst) {
 
 // ---- controle ----
 
-function instvM_(uit, pad, melding) { uit.push({ pad: pad, melding: melding }); }
+// code (mag ontbreken): een vaste naam voor een soort melding, zodat anderen er niet op de tekst van hoeven te zoeken (nu alleen 'onbekendePlaatshouder').
+function instvM_(uit, pad, melding, code) { var m = { pad: pad, melding: melding }; if (code) m.code = code; uit.push(m); }
 
 function instvControleerEditie_(i, uit) {
   var naam = instvTekst_(i.naam);
@@ -299,6 +317,8 @@ function instvControleerBedragen_(i, uit) {
   if (h === null || h < 1 || h > 365) instvM_(uit, 'herinnerNaDagen', 'Vul een aantal dagen in van 1 tot 365.');
   var m = instvGeheel(i.maxHerinneringen);
   if (m === null || m > 20) instvM_(uit, 'maxHerinneringen', 'Vul een aantal in van 0 tot 20.');
+  if (['niet', 'gratis', 'bedrag'].indexOf(i.zonderEtenKeuze) < 0) instvM_(uit, 'zonderEtenKeuze', 'Kies of je de bijdrage zonder eten aanbiedt.');
+  else if (i.zonderEtenKeuze === 'bedrag' && instvEuro(i.zonderEtenBedrag) === null) instvM_(uit, 'zonderEtenBedrag', 'Vul een bedrag in euro\'s in (0 of meer), bijvoorbeeld 8,50.');
   if (instvEuro(i.beginsaldo) === null) instvM_(uit, 'beginsaldo', 'Vul een bedrag in euro\'s in (0 of meer), bijvoorbeeld 125,50.');
 }
 
@@ -387,7 +407,7 @@ function instvControleerMail_(teksten, uit) {
       var gevonden = instvPlaatshoudersIn(v[1]);
       if (gevonden.onjuist) instvM_(uit, p + v[0], 'Een plaatshouder is niet goed geschreven. Gebruik {{naam}}, met twee accolades aan elke kant.');
       gevonden.namen.forEach(function (naam) {
-        if (!Object.prototype.hasOwnProperty.call(INSTV_PLAATSHOUDERS, naam)) instvM_(uit, p + v[0], 'Onbekende plaatshouder {{' + naam + '}}. Kies er een uit de lijst.');
+        if (!Object.prototype.hasOwnProperty.call(INSTV_PLAATSHOUDERS, naam)) instvM_(uit, p + v[0], 'Onbekende plaatshouder {{' + naam + '}}. Kies er een uit de lijst.', 'onbekendePlaatshouder');
       });
     });
   });

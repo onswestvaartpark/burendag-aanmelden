@@ -84,6 +84,8 @@ function deelnemersPersoonTekst_(p) {
   delen.push(p.eetMee ? 'eet mee' : 'eet niet mee');
   if (Array.isArray(p.dieet) && p.dieet.length > 0) delen.push('dieet: ' + p.dieet.join(', '));
   if (p.dieetToelichting) delen.push(p.dieetToelichting);
+  var allergie = allergenenTekst(p.allergenen, p.allergieAnders);
+  if (allergie) delen.push('allergieën: ' + allergie);
   if (p.ehbo) delen.push('EHBO');
   return delen.join(' · ');
 }
@@ -184,11 +186,12 @@ function deelnemersRij_(h) {
 
 // ---- onderdelen ----
 
-function deelnemersTegel_(label, waarde, sub) {
+function deelnemersTegel_(label, waarde, sub, extra) {
   return el('div', { class: 'kaart tegel' },
     el('span', { class: 'tegel-label' }, label),
     el('span', { class: 'tegel-waarde' }, waarde),
-    el('span', { class: 'tegel-sub' }, sub));
+    el('span', { class: 'tegel-sub' }, sub),
+    extra ? el('span', { class: 'tegel-sub' }, extra) : null);
 }
 
 function deelnemersTekenTotalen_() {
@@ -200,6 +203,12 @@ function deelnemersTekenTotalen_() {
     deelnemersTegel_('Huishoudens', String(t.huishoudens), t.betaald + ' betaald, ' + t.openstaand + ' nog te betalen'),
     deelnemersTegel_('Personen', String(t.personen), groepen || 'Geen personen'),
     deelnemersTegel_('Eten mee', String(t.eetMee), 'Personen die mee-eten'),
+    deelnemersTegel_('Allergieën', String((t.allergenen || []).reduce(function (n, a) { return n + a.aantal; }, 0) + (t.allergieAnders || 0)),
+      (t.allergenen || []).map(function (a) { return a.naam + ' ' + a.aantal; }).concat(t.allergieAnders > 0 ? ['anders ' + t.allergieAnders] : []).join(' \u00b7 ') || 'Geen bij wie mee-eet',
+      Array.isArray(t.allergieAndersTeksten) && t.allergieAndersTeksten.length > 0
+        ? 'Eigen teksten: ' + t.allergieAndersTeksten.map(function (x) { return x.tekst + (x.aantal > 1 ? ' (' + x.aantal + ')' : ''); }).join(', ') : null),
+    deelnemersTegel_('Dieetwensen', String((t.dieet || []).reduce(function (n, d) { return n + d.aantal; }, 0)),
+      (t.dieet || []).map(function (d) { return d.naam + ' ' + d.aantal; }).join(' \u00b7 ') || 'Geen bij wie mee-eet'),
     deelnemersTegel_('Nog te ontvangen', euro(t.openstaandCenten), meervoud_(t.openstaand, 'huishouden', 'huishoudens')));
 }
 

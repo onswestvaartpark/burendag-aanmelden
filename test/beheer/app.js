@@ -430,7 +430,9 @@ function bouwSchil_() {
         merk_(),
         el('div', { class: 'menu-lijst', id: 'menu-zij' }),
         el('div', { class: 'gebruiker-blok' }, gebruikerBlok(), el('div', { class: 'menu-lijst' }, vernieuw, uit),
-          el('span', { class: 'bijgewerkt', role: 'status', 'aria-live': 'off' }))),
+          el('span', { class: 'bijgewerkt', role: 'status', 'aria-live': 'off' })),
+        // vlaggetjes onderaan het menu (alleen versiering; vaste hoogte, dus niets verschuift)
+        el('div', { class: 'vlaggetjes', 'aria-hidden': 'true' })),
       el('div', { class: 'schil-rechts' },
         el('header', { class: 'bovenbalk' }, merk_(),
           el('span', { class: 'bijgewerkt bijgewerkt-boven', 'aria-hidden': 'true' }),
@@ -441,7 +443,9 @@ function bouwSchil_() {
           el('div', { class: 'hoofd-binnen' },
             el('div', { id: 'subtabs-vak' }),
             el('div', { class: 'stroken', id: 'stroken', role: 'status', 'aria-live': 'polite' }),
-            el('div', { id: 'scherm' })))),
+            el('div', { id: 'scherm' }))),
+        // telefoon: donkergroene voet met vlaggetjes, boven de balk onderaan (op de computer staan de vlaggetjes in het menu)
+        el('footer', { class: 'voet', 'aria-hidden': 'true' }, el('div', { class: 'vlaggetjes' }), el('span', null, 'Burendag Westvaartpark'))),
       el('nav', { class: 'onderbalk', id: 'menu-onder', 'aria-label': 'Hoofdmenu' }),
       el('a', { class: 'bon-knop', id: 'bon-knop', href: '#bon', 'aria-label': 'Bon indienen', title: 'Bon indienen', hidden: true }, maakIcoon('plus'))));
   tekenMenu_();

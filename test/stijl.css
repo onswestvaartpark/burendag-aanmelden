@@ -226,6 +226,15 @@ input[type=checkbox], input[type=radio] {
   .keuzes-klein > legend { grid-column: 1 / -1; }
 }
 
+/* Eet mee? (alleen als de bijdrage zonder eten wordt aangeboden): twee grote keuzes naast elkaar */
+.eet-mee { margin: 0 0 1rem; }
+.keuze-rijen { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.keuze-rij {
+  flex: 1 1 8.5rem; display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 0.75rem;
+  border: 2px solid var(--rand); border-radius: 10px; background: var(--wit); font-weight: 700; cursor: pointer;
+}
+.keuze-aan, .keuze-rij:has(input:checked) { border-color: var(--groen-donker); background: var(--groen-zacht); }
+
 /* ---- knoppen ---- */
 .knop {
   display: inline-flex;
@@ -381,3 +390,28 @@ a { color: var(--groen-donker); font-weight: 700; }
 @media (prefers-reduced-motion: no-preference) {
   .knop-hoofd { transition: transform 0.08s ease, box-shadow 0.08s ease; }
 }
+
+/* ---- allergieën: keuzeveld met chips (gedeeld/allergenenkiezer.js) ---- */
+.allergeen-kiezer { display: flex; flex-direction: column; gap: 0.375rem; }
+.allergeen-label { font-weight: 700; }
+.allergeen-chips { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.allergeen-chips:empty { display: none; }
+.allergeen-chip {
+  display: inline-flex; align-items: center; gap: 0.25rem; min-height: 44px; padding: 0 0.25rem 0 0.875rem;
+  border-radius: 999px; background: #F3F6EE; border: 1.5px solid var(--rand); font-weight: 700; font-size: 0.9375rem;
+}
+.allergeen-weg {
+  min-width: 44px; min-height: 44px; border: 0; border-radius: 50%; background: transparent; font: inherit; font-size: 1.25rem; line-height: 1; cursor: pointer; color: var(--grijs);
+}
+.allergeen-weg:hover { background: var(--groen-zacht); color: var(--inkt); }
+.allergeen-veld { position: relative; }
+.allergeen-lijst {
+  position: absolute; left: 0; right: 0; z-index: 20; margin: 0.25rem 0 0; padding: 0.375rem; list-style: none; background: var(--wit);
+  border: 1.5px solid var(--groen-donker); border-radius: 10px; box-shadow: 0 6px 18px rgba(30, 58, 14, 0.15); max-height: 18rem; overflow-y: auto;
+}
+.allergeen-optie { min-height: 44px; display: flex; align-items: center; padding: 0 0.625rem; border-radius: 8px; font-weight: 700; cursor: pointer; }
+.allergeen-optie[aria-selected=true], .allergeen-optie:hover { background: var(--groen-zacht); font-weight: 800; }
+.allergeen-anders { color: var(--grijs); }
+.allergeen-optie b { font-weight: 900; }
+.allergeen-status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.allergeen-hint { margin: 0; }

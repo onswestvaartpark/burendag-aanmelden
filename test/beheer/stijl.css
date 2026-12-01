@@ -749,6 +749,12 @@ button.gb-kaart-knop:focus-visible { outline: 3px solid var(--geel); outline-off
 .inst-knop { min-width: 44px; }
 .inst-kleur { display: inline-block; width: 44px; height: 44px; border-radius: var(--rond-klein); border: 1.5px solid var(--rand); align-self: flex-end; }
 .inst-schakel { display: flex; flex-direction: column; gap: 0.125rem; min-width: 12rem; }
+.inst-keuzes { border: 0; margin: 0; padding: 0; min-inline-size: 0; display: flex; flex-wrap: wrap; gap: 0.625rem; align-items: center; }
+.inst-keuzes legend { position: absolute; left: -9999px; }
+.inst-keuze { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 0.875rem; border: 1.5px solid var(--rand); border-radius: var(--rond-klein); font-weight: 700; background: var(--wit); cursor: pointer; }
+.inst-keuze input { width: 1.125rem; height: 1.125rem; accent-color: var(--groen-donker); }
+.inst-keuze-aan { border-color: var(--groen-donker); background: var(--groen-zacht); }
+.inst-keuzes .inst-veld { flex: 0 1 9rem; }
 .inst-tijdlijn { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .inst-tijdlijn li { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem; padding: 0.875rem 0; border-top: 1px solid var(--lijn); }
 .inst-tijdlijn .inst-veld { max-width: 22rem; }
@@ -771,3 +777,90 @@ button.gb-kaart-knop:focus-visible { outline: 3px solid var(--geel); outline-off
 .inst-slot { border-color: #E8C9C3; }
 .inst-uit { opacity: 0.65; }
 @media (max-width: 40rem) { .inst-rij-knoppen { width: 100%; } .inst-rij-knoppen .knop { flex: 1 1 0; } .inst-veld, .inst-veld-breed { flex-basis: 100%; } }
+
+/* ---- allergieën: keuzeveld met chips (gedeeld/allergenenkiezer.js) ---- */
+.allergeen-kiezer { display: flex; flex-direction: column; gap: 0.375rem; }
+.allergeen-label { font-weight: 700; }
+.allergeen-chips { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.allergeen-chips:empty { display: none; }
+.allergeen-chip {
+  display: inline-flex; align-items: center; gap: 0.25rem; min-height: 44px; padding: 0 0.25rem 0 0.875rem;
+  border-radius: 999px; background: #F3F6EE; border: 1.5px solid var(--rand); font-weight: 700; font-size: 0.9375rem;
+}
+.allergeen-weg {
+  min-width: 44px; min-height: 44px; border: 0; border-radius: 50%; background: transparent; font: inherit; font-size: 1.25rem; line-height: 1; cursor: pointer; color: var(--grijs);
+}
+.allergeen-weg:hover { background: var(--groen-zacht); color: var(--inkt); }
+.allergeen-veld { position: relative; }
+.allergeen-lijst {
+  position: absolute; left: 0; right: 0; z-index: 20; margin: 0.25rem 0 0; padding: 0.375rem; list-style: none; background: var(--wit);
+  border: 1.5px solid var(--groen-donker); border-radius: 10px; box-shadow: 0 6px 18px rgba(30, 58, 14, 0.15); max-height: 18rem; overflow-y: auto;
+}
+.allergeen-optie { min-height: 44px; display: flex; align-items: center; padding: 0 0.625rem; border-radius: 8px; font-weight: 700; cursor: pointer; }
+.allergeen-optie[aria-selected=true], .allergeen-optie:hover { background: var(--groen-zacht); font-weight: 800; }
+.allergeen-anders { color: var(--grijs); }
+.allergeen-optie b { font-weight: 900; }
+.allergeen-status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.allergeen-hint { margin: 0; }
+
+/* ---- Instellingen naar taak (fase 4c): zoeken, checklist, groepen, zie je terug ---- */
+.inst-zoek { position: relative; max-width: 32rem; }
+.inst-zoekveld { width: 100%; min-height: 44px; }
+.inst-zoekresultaat {
+  position: absolute; left: 0; right: 0; z-index: 15; margin: 0.25rem 0 0; padding: 0.375rem; list-style: none; background: var(--wit);
+  border: 1.5px solid var(--groen-donker); border-radius: var(--rond-klein); box-shadow: 0 6px 18px rgba(30, 58, 14, 0.15); max-height: 20rem; overflow-y: auto;
+}
+.inst-zoektreffer {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; min-height: 44px; padding: 0.375rem 0.75rem; border: 0; border-radius: 8px;
+  background: transparent; font: inherit; text-align: left; cursor: pointer; color: var(--inkt);
+}
+.inst-zoektreffer:hover, .inst-zoektreffer:focus-visible { background: var(--groen-zacht); }
+.inst-zoek-naam { font-weight: 800; }
+.inst-zoek-pad { font-size: 0.8125rem; font-weight: 600; color: var(--grijs); }
+.inst-zoek-leeg { padding: 0.75rem; font-weight: 600; color: var(--grijs); }
+.inst-teller {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 1.5rem; height: 1.5rem; padding: 0 0.375rem; border-radius: 999px;
+  background: var(--geel); color: var(--groen-diep); font-size: 0.8125rem; font-weight: 900;
+}
+.inst-nav-noot { margin: 0.5rem 0.25rem 0; font-size: 0.8125rem; font-weight: 600; color: var(--grijs); }
+.inst-checklist { display: flex; flex-direction: column; gap: 0.5rem; }
+.inst-checklist-lijst { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.inst-checklist-punt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.5rem 0.75rem; border: 1px solid var(--lijn); border-radius: var(--rond-klein); background: var(--geel-zacht); }
+.inst-checklist-tekst { display: inline-flex; align-items: center; gap: 0.625rem; font-weight: 700; }
+.inst-checklist-teken { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--geel); color: var(--groen-diep); font-weight: 900; }
+.inst-checklist-goed { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-weight: 700; color: var(--groen-donker); }
+.inst-groepkop { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.75rem 1rem; }
+.inst-groeptitel { margin: 0; font-size: 1.25rem; }
+.inst-paneel[data-groep=formulier] { counter-reset: instdeel; }
+.inst-paneel[data-groep=formulier] .inst-kaart > div:first-child > h2::before {
+  counter-increment: instdeel; content: counter(instdeel); display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; margin-right: 0.625rem;
+  border-radius: 50%; background: var(--groen-donker); color: var(--wit); font-size: 0.9375rem; font-weight: 900; vertical-align: middle;
+}
+.inst-zie { margin: 0; padding-top: 0.625rem; border-top: 1px dashed var(--rand); font-size: 0.875rem; font-weight: 600; color: var(--grijs); }
+.inst-zie-kop { font-weight: 800; color: var(--groen-donker); }
+.inst-allergenen { margin: 0; padding: 0.625rem 0.875rem; border-radius: var(--rond-klein); background: var(--groen-zacht); font-size: 0.9375rem; font-weight: 600; }
+.inst-uit { opacity: 0.7; }
+.inst-binnenkort { margin-left: 0.625rem; vertical-align: middle; }
+
+/* ---- vlaggetjes (fase 4c): alleen versiering, aria-hidden, geen animatie en dus ook niets om te verminderen bij prefers-reduced-motion ---- */
+.vlaggetjes {
+  flex: 0 0 auto; height: 42px; background-repeat: repeat-x; background-size: 160px 42px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='42' viewBox='0 0 160 42'%3E%3Cpath d='M0 4 Q40 20 80 4 Q120 20 160 4' fill='none' stroke='%23CFD8C3' stroke-width='1.6'/%3E%3Cpath d='M7 6.6 L25 10.9 L16 30.7 Z' fill='%23FFF200'/%3E%3Cpath d='M31 11.6 L49 11.6 L40 33.6 Z' fill='%23FFFFFF'/%3E%3Cpath d='M55 10.9 L73 6.6 L64 30.7 Z' fill='%23E8684A'/%3E%3Cpath d='M87 6.6 L105 10.9 L96 30.7 Z' fill='%23FFF200'/%3E%3Cpath d='M111 11.6 L129 11.6 L120 33.6 Z' fill='%238FBC5A'/%3E%3Cpath d='M135 10.9 L153 6.6 L144 30.7 Z' fill='%23FFFFFF'/%3E%3C/svg%3E");
+  pointer-events: none;
+}
+.schil-rechts { display: flex; flex-direction: column; min-width: 0; min-height: 100vh; min-height: 100dvh; }
+.schil-rechts > .hoofd { flex: 1 1 auto; }
+.zijmenu .vlaggetjes { margin: 0.75rem -0.875rem 0; }
+.voet {
+  flex: 0 0 auto; background: var(--groen-diep); color: var(--rand); text-align: center; font-size: 0.8125rem; font-weight: 700;
+  padding: 0 0 calc(5rem + env(safe-area-inset-bottom));
+}
+.voet .vlaggetjes { margin-bottom: 0.5rem; }
+.hoofd { padding-bottom: 1.5rem; }
+@media (min-width: 56rem) {
+  .voet { display: none; }
+  .zijmenu { padding-bottom: 0; }
+  .zijmenu .gebruiker-blok { padding-bottom: 0.5rem; }
+  .hoofd { padding-bottom: 6rem; }
+}
+@media print { .vlaggetjes, .voet { display: none; } }
