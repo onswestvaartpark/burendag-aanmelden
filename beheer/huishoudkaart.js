@@ -107,7 +107,7 @@ function kaartOudVan(a) {
 // De bewoner zoals het formulier hem vult uit wat de server gaf, en de 'oud' die de verwerker vergelijkt.
 function kaartBewonerOud(p) {
   return { voornaam: p.voornaam, geboortemaand: p.geboortemaand === undefined ? null : p.geboortemaand, geboortejaar: p.geboortejaar === undefined ? null : p.geboortejaar,
-    dieet: (p.dieet || []).slice(), dieetToelichting: p.dieetToelichting || '', ehbo: p.ehbo === true };
+    dieet: (p.dieet || []).slice(), dieetToelichting: p.dieetToelichting || '', allergenen: (p.allergenen || []).slice(), allergieAnders: p.allergieAnders || '', ehbo: p.ehbo === true };
 }
 
 function kaartSpulOud(sp) {
@@ -116,7 +116,7 @@ function kaartSpulOud(sp) {
 
 function kaartNieuweRij(soort) {
   if (soort === 'contacten') return { voornaam: '', achternaam: '', email: '', telefoon: '' };
-  if (soort === 'bewoners') return { voornaam: '', geboortemaand: '', geboortejaar: '', dieet: [], dieetToelichting: '', ehbo: false };
+  if (soort === 'bewoners') return { voornaam: '', geboortemaand: '', geboortejaar: '', dieet: [], dieetToelichting: '', allergenen: [], allergieAnders: '', ehbo: false };
   return { wat: '', aantal: '', opmerking: '' };
 }
 
@@ -129,7 +129,7 @@ function kaartFormulierUitAdres(a) {
     contacten: oud.contacten.map(function (c, i) { return Object.assign({ van: i }, c, { telefoon: telefoonOpmaak(c.telefoon) }); }), // het formulier toont het nummer opgemaakt; oud houdt de waarde van de server
     bewoners: (a.personen || []).map(function (p, i) {
       return { van: i, voornaam: kaartTekst_(p.voornaam), geboortemaand: p.geboortemaand === null || p.geboortemaand === undefined ? '' : String(p.geboortemaand),
-        geboortejaar: p.geboortejaar === null || p.geboortejaar === undefined ? '' : String(p.geboortejaar), dieet: (p.dieet || []).slice(), dieetToelichting: kaartTekst_(p.dieetToelichting), ehbo: p.ehbo === true };
+        geboortejaar: p.geboortejaar === null || p.geboortejaar === undefined ? '' : String(p.geboortejaar), dieet: (p.dieet || []).slice(), dieetToelichting: kaartTekst_(p.dieetToelichting), allergenen: (p.allergenen || []).slice(), allergieAnders: kaartTekst_(p.allergieAnders), ehbo: p.ehbo === true };
     }),
     spullen: (a.spullen || []).map(function (sp, i) {
       return { van: i, wat: kaartTekst_(sp.wat), aantal: sp.aantal === null || sp.aantal === undefined ? '' : String(sp.aantal), opmerking: kaartTekst_(sp.opmerking) };
@@ -196,7 +196,7 @@ function kaartVeldFouten(valideer, rij, velden, basis, paren) {
 
 var KAART_VELDEN = {
   contacten: ['voornaam', 'achternaam', 'email', 'telefoon'],
-  bewoners: ['voornaam', 'geboortemaand', 'geboortejaar', 'dieet', 'dieetToelichting', 'ehbo'],
+  bewoners: ['voornaam', 'geboortemaand', 'geboortejaar', 'dieet', 'dieetToelichting', 'allergenen', 'allergieAnders', 'ehbo'],
   spullen: ['wat', 'aantal', 'opmerking']
 };
 
@@ -229,7 +229,7 @@ function kaartControleer(f, dieetCodes, extra) {
   f.bewoners.forEach(function (r) {
     var b = huishoudControleerBewoner(r, omgeving);
     fouten.bewoners.push(kaartVeldFouten(function (g) { return huishoudControleerBewoner(g, omgeving).fouten; }, r, KAART_VELDEN.bewoners,
-      { voornaam: 'A', geboortemaand: '', geboortejaar: '', dieet: [], dieetToelichting: '', ehbo: false }, { geboortemaand: ['geboortejaar'] }));
+      { voornaam: 'A', geboortemaand: '', geboortejaar: '', dieet: [], dieetToelichting: '', allergenen: [], allergieAnders: '', ehbo: false }, { geboortemaand: ['geboortejaar'] }));
     nieuw.bewoners.push(b.schoon);
   });
   f.spullen.forEach(function (r) {
@@ -416,6 +416,8 @@ function kaartBewonerRij_(f, i, voorvoegsel, hertekenen) {
     kaartInvoer_(f, 'bewoners', i, 'geboortejaar', id('jaar'), 'Geboortejaar (vier cijfers, mag leeg)', { inputmode: 'numeric', maxlength: '4' }),
     dieetVeld,
     kaartInvoer_(f, 'bewoners', i, 'dieetToelichting', id('toelichting'), 'Toelichting bij het dieet (mag leeg)', { maxlength: String(HUISHOUD_MAX_TOELICHTING) }),
+    maakAllergenenKiezer({ id: id('allergie'), label: 'Allergieën (mag leeg)', waarde: { codes: r.allergenen, anders: r.allergieAnders },
+      hint: 'Typ om te zoeken in de 14 allergenen.', bijWijziging: function (w) { r.allergenen = w.codes; r.allergieAnders = w.anders; } }),
     el('div', { class: 'veld' }, el('label', { for: id('ehbo') }, ehbo, ' Heeft een EHBO-diploma'))
   ];
   return kaartRij_(f, 'bewoners', i, 'Bewoner ' + (i + 1), velden, hertekenen, voorvoegsel);
@@ -506,6 +508,8 @@ function kaartBewonerTekst_(p, data) {
   var dieet = (p.dieet || []).map(function (c) { return kaartDieetNaam(c, data.dieetkeuzes); });
   if (dieet.length > 0) sub.push('dieet: ' + dieet.join(', '));
   if (p.dieetToelichting) sub.push('toelichting: ' + p.dieetToelichting);
+  var allergie = allergenenTekst(p.allergenen, p.allergieAnders);
+  if (allergie) sub.push('allergieën: ' + allergie);
   if (p.ehbo) sub.push('EHBO');
   return [el('span', { class: 'rij-titel' }, p.voornaam || 'Zonder naam'), el('div', { class: 'rij-sub' }, sub.join(' · '))];
 }

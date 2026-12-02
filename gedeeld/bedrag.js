@@ -1,17 +1,26 @@
 // Bedrag, betaalstatus en betaallink. Alleen function/var op het hoogste niveau (draait in Apps Script, browser en Node).
 // Vereist bepaalGroep uit leeftijd.js.
 
-// Berekent het bedrag per persoon en in totaal. Wie niet mee-eet betaalt 0 als instellingen.evenement.nietMeeEtenGratis aan staat.
+// De bijdrage voor wie niet mee-eet in hele centen (0 = gratis), of null als die keuze niet wordt aangeboden (dan eet iedereen mee).
+// Staat in instellingen.bedragen.zonderEtenCenten (Instellingen-sleutel bedragen.zonder_eten).
+function zonderEtenCenten(instellingen) {
+  var b = instellingen && instellingen.bedragen;
+  return b && typeof b.zonderEtenCenten === 'number' && isFinite(b.zonderEtenCenten) && b.zonderEtenCenten >= 0 ? b.zonderEtenCenten : null;
+}
+
+// Berekent het bedrag per persoon en in totaal. Wie niet mee-eet (eetMee === false) betaalt de bijdrage zonder eten (hoogstens de prijs van de eigen groep), maar alleen als die wordt aangeboden
+// (zonderEtenCenten); wordt ze niet aangeboden, dan telt iedereen als mee-etend en geldt de prijs van de leeftijdsgroep.
 // aantallen telt elke persoon per groepnaam, ook wie niet mee-eet.
 function berekenBedrag(personen, instellingen) {
+  var zonder = zonderEtenCenten(instellingen);
   var regels = [];
   var aantallen = {};
   var totaal = 0;
   for (var i = 0; i < personen.length; i++) {
     var persoon = personen[i];
     var groep = bepaalGroep(persoon, instellingen);
-    var gratis = persoon.eetMee === false && instellingen.evenement.nietMeeEtenGratis === true;
-    var prijs = gratis ? 0 : groep.prijs;
+    var zonderEten = persoon.eetMee === false && zonder !== null;
+    var prijs = zonderEten ? Math.min(groep.prijs, zonder / 100) : groep.prijs; // nooit meer dan de eigen prijs: een peuter van € 0 blijft € 0
     regels.push({ voornaam: persoon.voornaam, groep: groep.naam, prijs: prijs });
     aantallen[groep.naam] = (aantallen[groep.naam] || 0) + 1;
     totaal += prijs;

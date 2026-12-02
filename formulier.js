@@ -3,7 +3,7 @@
 
 const MAX_PERSONEN = 12;
 const MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
-const CODE_EET_NIET_MEE = '-';
+const CODE_EET_NIET_MEE = '-'; // oude dieetkeuze "Eet niet mee"; die vraag is nu "Eet mee?" (bijdrage zonder eten) en de code komt niet meer in het dieetkeuzes-keuzemenu
 let volgnummer = 0;
 
 function $(id) { return document.getElementById(id); }
@@ -17,7 +17,7 @@ function el(tag, eigenschappen, kinderen) {
     else if (k in e && typeof w !== 'string') e[k] = w;
     else e.setAttribute(k, w === true ? '' : w);
   });
-  (kinderen || []).forEach((kind) => e.appendChild(typeof kind === 'string' ? document.createTextNode(kind) : kind));
+  (kinderen || []).filter((kind) => kind !== null && kind !== undefined).forEach((kind) => e.appendChild(typeof kind === 'string' ? document.createTextNode(kind) : kind));
   return e;
 }
 
@@ -123,8 +123,32 @@ function voegPersoonToe(inst, persoon) {
       (inst.evenement.datum ? ' (' + datumTekst(inst.evenement.datum) + ')' : '') + ' telt voor het tarief.' })
   ]);
 
-  const dieet = el('fieldset', { class: 'keuzes keuzes-klein', 'data-rol': 'dieet' }, [el('legend', { tekst: 'Eten en dieetwensen' })]
-    .concat(inst.dieetkeuzes.map((d) => vinkje(id('dieet-' + d.code), id('dieet'), d.code, d.naam, (p.dieet || []).indexOf(d.code) !== -1 || (d.code === CODE_EET_NIET_MEE && p.eetMee === false)))));
+  // "Eet mee?" alleen als de commissie een bijdrage zonder eten aanbiedt; anders eet iedereen mee en is er geen vraag.
+  const zonder = zonderEtenCenten(inst);
+  const eetNaam = id('eet');
+  const eetKeuze = (waarde, label, aan) => el('label', { class: 'keuze-rij' + (aan ? ' keuze-aan' : ''), for: id('eet-' + waarde) }, [
+    el('input', { type: 'radio', id: id('eet-' + waarde), name: eetNaam, value: waarde, checked: aan }), label]);
+  const eetMee = zonder === null ? null : el('fieldset', { class: 'eet-mee', 'data-rol': 'eetMee' }, [
+    el('legend', { tekst: 'Eet mee?' }),
+    el('div', { class: 'keuze-rijen' }, [
+      eetKeuze('ja', 'Ja, eet mee', p.eetMee !== false),
+      eetKeuze('nee', zonder === 0 ? 'Nee · gratis' : 'Nee · ' + euro(zonder / 100), p.eetMee === false)])
+  ]);
+
+  // Dieetwens: een keuze uit Dieetkeuzes (of geen). De oude keuze "Eet niet mee" (code -) hoort hier niet meer bij.
+  const dieetKeuzes = inst.dieetkeuzes.filter((d) => d.code !== CODE_EET_NIET_MEE);
+  const dieet = el('select', { id: id('dieet'), class: 'p-dieet' }, [el('option', { value: '', tekst: 'Geen dieetwens' })]
+    .concat(dieetKeuzes.map((d) => el('option', { value: d.code, tekst: d.naam }))));
+  dieet.value = (p.dieet || []).filter((c) => dieetKeuzes.some((d) => d.code === c))[0] || '';
+  const extraDieet = dieetExtraNotitie(p.dieet || [], dieetKeuzes);
+  const dieetVeld = el('div', { class: 'veld', 'data-rol': 'dieet' }, [el('label', { for: id('dieet'), tekst: 'Dieetwens' }), dieet]
+    .concat(extraDieet ? [el('p', { class: 'hint dieet-extra', id: id('dieet-extra'), tekst: extraDieet })] : []));
+  if (extraDieet) dieet.setAttribute('aria-describedby', id('dieet-extra'));
+
+  // Allergieën: de 14 vaste allergenen met zoeken, plus eventueel een eigen tekst (gedeeld/allergenenkiezer.js)
+  const allergie = maakAllergenenKiezer({ id: id('allergie'), waarde: { codes: p.allergenen || [], anders: p.allergieAnders || '' }, label: 'Allergieën',
+    hint: 'Typ om te zoeken in de 14 allergenen. Alleen de commissie ziet dit; de cateraar krijgt alleen aantallen.' });
+  const allergieVeld = el('div', { class: 'veld allergeen-veld-blok', 'data-rol': 'allergenen' }, [allergie]);
 
   const toelichting = el('input', { type: 'text', id: id('toelichting'), class: 'p-toelichting', autocomplete: 'off', value: p.toelichting || '' });
   const verwijder = el('button', { type: 'button', class: 'knop knop-tekst verwijder', tekst: 'Verwijderen' });
@@ -138,7 +162,9 @@ function voegPersoonToe(inst, persoon) {
       el('div', { class: 'soort-keuze' }, [kind, el('label', { for: id('kind'), tekst: tot !== null ? 'Kind t/m ' + tot + ' jaar' : 'Kind' })])
     ]),
     kindvelden,
-    dieet,
+    eetMee,
+    dieetVeld,
+    allergieVeld,
     el('div', { class: 'veld', 'data-rol': 'dieetToelichting' }, [
       el('label', { for: id('toelichting') }, ['Toelichting bij dieet of allergie ', el('span', { class: 'optioneel', tekst: '(mag leeg)' })]),
       toelichting
@@ -166,6 +192,15 @@ function voegPersoonToe(inst, persoon) {
   return kaart;
 }
 
+// Per persoon een fout als er in het allergieveld tekst staat die nog niet is toegevoegd: die mag niet stilletjes verdwijnen.
+function ongevoegdeAllergieFouten() {
+  const fouten = [];
+  [...$('personen').children].forEach((kaart, i) => {
+    if (allergeenOngevoegd(kaart.querySelector('.allergeen-kiezer').allergenenOpenTekst())) fouten.push({ veld: 'personen[' + i + '].allergenen', melding: ALLERGEEN_ONGEVOEGD_MELDING });
+  });
+  return fouten;
+}
+
 // Titels, verwijderknoppen en data-veld volgen de volgorde, zodat fouten van de server (personen[1].…) bij de juiste kaart landen.
 function hernummer() {
   const kaarten = [...$('personen').children];
@@ -189,15 +224,18 @@ function aangevinkt(container) {
 function leesVelden(token, tweedeHuishouden) {
   const waarde = (id) => $(id).value;
   const personen = [...$('personen').children].map((kaart) => {
-    const dieet = aangevinkt(kaart.querySelector('[data-rol=dieet]'));
+    const dieetKeuze = kaart.querySelector('.p-dieet').value;
+    const nee = kaart.querySelector('[data-rol=eetMee] input[value=nee]');
     return {
       voornaam: kaart.querySelector('.p-voornaam').value,
       kind: kaart.querySelector('input[value=kind]').checked,
       maand: kaart.querySelector('.p-maand').value,
       jaar: kaart.querySelector('.p-jaar').value,
-      dieet,
+      dieet: dieetKeuze ? [dieetKeuze] : [],
+      allergenen: kaart.querySelector('.allergeen-kiezer').allergenenWaarde().codes,
+      allergieAnders: kaart.querySelector('.allergeen-kiezer').allergenenWaarde().anders,
       toelichting: kaart.querySelector('.p-toelichting').value,
-      eetMee: dieet.indexOf(CODE_EET_NIET_MEE) === -1,
+      eetMee: !(nee && nee.checked),
       ehbo: kaart.querySelector('input[name$=ehbo]').checked
     };
   });

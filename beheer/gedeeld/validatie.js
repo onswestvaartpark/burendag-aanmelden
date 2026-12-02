@@ -165,7 +165,15 @@ function valPersoon_(fouten, persoon, i, instellingen) {
   }
   schoon.dieet = dieet;
   schoon.dieetToelichting = valTekstveld_(fouten, pre + 'dieetToelichting', p.dieetToelichting, false, 300, 'de toelichting');
-  schoon.eetMee = valBoolean_(p.eetMee, true);
+  // Allergieën: de 14 vaste allergenen (codes) en een vrije tekst "anders" van hooguit 60 tekens (gedeeld/allergenen.js). Oudere pagina's sturen ze niet mee: dan leeg.
+  var alg = allergenenSchoon(p.allergenen, p.allergieAnders);
+  if (p.allergenen !== undefined && p.allergenen !== null && !Array.isArray(p.allergenen)) valFout_(fouten, pre + 'allergenen', 'Ongeldige allergiekeuze.');
+  else if (alg.onbekend.length > 0) valFout_(fouten, pre + 'allergenen', 'Onbekende allergie: ' + alg.onbekend[0]);
+  if (alg.teLang) valFout_(fouten, pre + 'allergenen', 'De allergie bij anders mag maximaal ' + ALLERGEEN_ANDERS_MAX + ' tekens bevatten.');
+  schoon.allergenen = alg.codes;
+  schoon.allergieAnders = alg.anders;
+  // Wie niet mee-eet is alleen een keuze als de commissie een bijdrage zonder eten aanbiedt (zonderEtenCenten); anders eet iedereen mee.
+  schoon.eetMee = zonderEtenCenten(instellingen) === null ? true : valBoolean_(p.eetMee, true);
   schoon.ehbo = valBoolean_(p.ehbo, false);
   return schoon;
 }

@@ -261,6 +261,8 @@ async function verstuur(tweedeHuishouden) {
   if (staat.bezig) return;
   verbergMelding();
   const velden = leesVelden(staat.token, tweedeHuishouden);
+  const ongevoegd = ongevoegdeAllergieFouten();
+  if (ongevoegd.length > 0) { toonVeldfouten(ongevoegd, velden); return; } // een getypte allergie gaat nooit stilletjes verloren
   const verzoek = verzoekUitFormulier(velden);
   const controle = valideerVerzoek(verzoek, staat.inst);
   if (!controle.ok && controle.fouten) {

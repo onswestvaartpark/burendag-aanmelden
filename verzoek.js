@@ -9,6 +9,28 @@ function verzoekGetal_(w) {
   return /^\d{1,4}$/.test(t) ? parseInt(t, 10) : NaN;
 }
 
+// De dieetcodes zonder de oude code '-' ("Eet niet mee"): dat is nu de vraag "Eet mee?", geen dieetwens.
+function verzoekDieetZonderEetNietMee_(dieet) {
+  return (dieet || []).filter(function (c) { return c !== '-'; });
+}
+
+// Het formulier kent een dieetwens per persoon. Had een bestaande aanmelding of een uitnodiging er meer dan een, dan zegt dit welke er niet in de keuzelijst
+// staan (de eerste blijft gekozen), zodat er niets stilletjes verdwijnt. Geeft '' als er niets extra is.
+// De eerste code die in de keuzelijst staat blijft gekozen; de andere (ook een code die niet meer bestaat) staan in de notitie.
+// codes = de dieetcodes van de persoon, keuzes = [{ code, naam }] uit de instellingen (de oude code '-' telt niet mee).
+function dieetExtraNotitie(codes, keuzes) {
+  var lijst = (codes || []).filter(function (c) { return c !== '-'; });
+  var staat = function (c) { return (keuzes || []).some(function (k) { return k.code === c; }); };
+  var gekozen = lijst.filter(staat)[0];
+  var extra = lijst.filter(function (c) { return c !== gekozen; }); // ook een code die niet meer in de keuzelijst staat valt hieronder
+  if (extra.length === 0 || (lijst.length < 2 && gekozen !== undefined)) return '';
+  var namen = extra.map(function (c) {
+    var k = (keuzes || []).filter(function (x) { return x.code === c; })[0];
+    return k && k.naam ? k.naam : c;
+  });
+  return 'Eerder ook opgegeven: ' + namen.join(', ') + '; kies de belangrijkste en zet de rest in de toelichting.';
+}
+
 function verzoekTekst_(w) {
   return (w === undefined || w === null) ? '' : String(w);
 }
@@ -21,7 +43,7 @@ function verzoekAdres_(v) {
 }
 
 // velden = { straat, straatElders (alleen bij Elders), huisnummer, voornaam, achternaam, email, telefoon, rekeninghouder,
-//   personen: [{ voornaam, kind, maand, jaar, dieet, toelichting, eetMee, ehbo }], hulp, spullen,
+//   personen: [{ voornaam, kind, maand, jaar, dieet, toelichting, allergenen (codes), allergieAnders, eetMee, ehbo }], hulp, spullen,
 //   bewaren, activiteiten, website, token, tweedeHuishouden }
 function verzoekUitFormulier(velden) {
   var v = velden || {};
@@ -36,6 +58,8 @@ function verzoekUitFormulier(velden) {
     }
     persoon.dieet = (p.dieet || []).slice();
     persoon.dieetToelichting = verzoekTekst_(p.toelichting);
+    persoon.allergenen = (p.allergenen || []).slice();
+    persoon.allergieAnders = verzoekTekst_(p.allergieAnders);
     persoon.eetMee = p.eetMee !== false;
     persoon.ehbo = p.ehbo === true;
     personen.push(persoon);
@@ -68,7 +92,8 @@ function veldenUitAanmelding(aanmelding, token) {
     return {
       voornaam: verzoekTekst_(p.voornaam), kind: kind,
       maand: kind ? verzoekTekst_(p.geboortemaand) : '', jaar: kind ? verzoekTekst_(p.geboortejaar) : '',
-      dieet: (p.dieet || []).slice(), toelichting: verzoekTekst_(p.dieetToelichting),
+      dieet: verzoekDieetZonderEetNietMee_(p.dieet), toelichting: verzoekTekst_(p.dieetToelichting),
+      allergenen: (p.allergenen || []).slice(), allergieAnders: verzoekTekst_(p.allergieAnders),
       eetMee: p.eetMee !== false, ehbo: p.ehbo === true
     };
   });
@@ -96,9 +121,10 @@ function veldenUitUitnodiging(antwoord) {
     },
     personen: (antwoord.bewoners || []).map(function (b) {
       var dieet = (b.dieet || []).slice();
+      // het register van voor fase 4c bewaarde "niet mee-eten" als dieetcode '-': dat blijft dan zo meekomen, maar de code zelf is geen dieet meer
       return {
         voornaam: b.voornaam, geboortemaand: b.geboortemaand, geboortejaar: b.geboortejaar,
-        dieet: dieet, dieetToelichting: b.dieetToelichting, eetMee: dieet.indexOf('-') === -1, ehbo: b.ehbo === true
+        dieet: verzoekDieetZonderEetNietMee_(dieet), dieetToelichting: b.dieetToelichting, allergenen: (b.allergenen || []).slice(), allergieAnders: b.allergieAnders, eetMee: dieet.indexOf('-') === -1, ehbo: b.ehbo === true
       };
     }),
     hulp: (antwoord.hulp || []).slice(),
@@ -118,7 +144,8 @@ function adresZonderUitnodiging(pad, zoek, hash) {
 function instellingenUitConfig(config) {
   var e = config.evenement || {};
   return {
-    evenement: { naam: e.naam, datum: e.datum, locatie: e.locatie, contactEmail: e.contactEmail, nietMeeEtenGratis: config.nietMeeEtenGratis === true },
+    evenement: { naam: e.naam, datum: e.datum, locatie: e.locatie, contactEmail: e.contactEmail },
+    bedragen: { zonderEtenCenten: typeof config.zonderEtenCenten === 'number' ? config.zonderEtenCenten : null },
     datums: config.datums || {},
     leeftijdsgroepen: config.leeftijdsgroepen || [],
     dieetkeuzes: config.dieetkeuzes || [],
